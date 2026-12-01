@@ -1,5 +1,5 @@
 diff --git a/common/urltest/urltest.go b/common/urltest/urltest.go
-index 26efe39cbe4cb343cf8a42c73dc8877b57993203..2c20356f0a63613937f4655be2c16f9a0f34d426 100644
+index 73cf13c5b849e911e5109e5e8f46fa1c47084d38..5a3daf4f0bc3e3b255c1e7d131448c0193fd5f12 100644
 --- a/common/urltest/urltest.go
 +++ b/common/urltest/urltest.go
 @@ -3,6 +3,7 @@ package urltest
@@ -7,10 +7,10 @@ index 26efe39cbe4cb343cf8a42c73dc8877b57993203..2c20356f0a63613937f4655be2c16f9a
  	"context"
  	"crypto/tls"
 +	"errors"
+ 	"maps"
  	"net"
  	"net/http"
- 	"net/url"
-@@ -103,6 +104,9 @@ func urlTest(ctx context.Context, link string, detour N.Dialer) (t uint16, err e
+@@ -113,6 +114,9 @@ func urlTest(ctx context.Context, link string, detour N.Dialer) (t uint16, err e
  	if err != nil {
  		return
  	}
@@ -20,7 +20,7 @@ index 26efe39cbe4cb343cf8a42c73dc8877b57993203..2c20356f0a63613937f4655be2c16f9a
  	hostname := linkURL.Hostname()
  	port := linkURL.Port()
  	if port == "" {
-@@ -119,6 +123,7 @@ func urlTest(ctx context.Context, link string, detour N.Dialer) (t uint16, err e
+@@ -129,6 +133,7 @@ func urlTest(ctx context.Context, link string, detour N.Dialer) (t uint16, err e
  	if err != nil {
  		return
  	}
@@ -28,7 +28,7 @@ index 26efe39cbe4cb343cf8a42c73dc8877b57993203..2c20356f0a63613937f4655be2c16f9a
  	defer instance.Close()
  	if N.NeedHandshakeForWrite(instance) {
  		start = time.Now()
-@@ -151,3 +156,19 @@ func urlTest(ctx context.Context, link string, detour N.Dialer) (t uint16, err e
+@@ -161,3 +166,19 @@ func urlTest(ctx context.Context, link string, detour N.Dialer) (t uint16, err e
  	t = uint16(time.Since(start) / time.Millisecond)
  	return
  }

@@ -25,7 +25,7 @@ python3 tools/patchset.py test --target .work/application --tier all
 
 工具按 Git common dir 加排他锁，并为新目标加目标锁，linked worktree 共用锁。中断后先检查记录的 PID 和对应进程是否仍运行，确认没有生成/应用/测试操作后才人工删除该具体锁文件；不自动抢锁。工具不会 reset、clean、stash 或 force。失败通常只留下可回收 Git 对象；worktree 创建若失败，已完成且精确的分支可能保留，先核实再重试，不删除用户分支。
 
-正式快照名首次为 `vX.Y.Z`。同版本任何改变生成结果的维护输入都用尚未占用的 `vX.Y.Z-patchset-N`（N 从 2 开始）；例如先在 manifest 改为 `v1.14.4-patchset-2`，再选新目录生成。旧 `.work/application` 可用 `git worktree move .work/application .work/application-v1.14.4` 保留，随后在原路径生成新版。不要移动脏 worktree 或改写旧版本分支。工具不自动寻找空闲序号，先用 `git show-ref --verify refs/heads/<name>` 和获准时的远端只读查询核实。
+正式快照名首次为 `vX.Y.Z`。同版本任何改变生成结果的维护输入都用尚未占用的 `vX.Y.Z-patchset-N`（N 从 2 开始），例如在 manifest 改为 `v1.14.7-patchset-2`，再选新目录生成。旧 `.work/application` 可用 `git worktree move .work/application .work/application-v1.14.4` 保留，随后在原路径生成新版。不要移动脏 worktree 或改写旧版本分支。工具不会自动寻找空闲序号，先用 `git show-ref --verify refs/heads/<name>` 和获准时的远端只读查询核实。
 
 ## 预检、应用与独立重放
 
@@ -33,7 +33,7 @@ python3 tools/patchset.py test --target .work/application --tier all
 
 ```sh
 git clone https://github.com/SagerNet/sing-box.git .work/manual
-git -C .work/manual checkout --detach c005f35300ce76427dc285481ec5695f5b179cd2
+git -C .work/manual checkout --detach 36c518d82febfc36a2ce65ab5557ab14948e9afa
 python3 tools/patchset.py check --target .work/manual
 python3 tools/patchset.py apply --target .work/manual
 python3 tools/patchset.py verify --target .work/manual
@@ -56,7 +56,7 @@ python3 tools/patchset.py test --only fallback --target .work/replay-fallback --
 
 ```sh
 # 先从日志找出目标组的完整实现 SHA；不使用最后的维护归档提交。
-git -C .work/application log --reverse --format='%H %s' c005f35300ce76427dc285481ec5695f5b179cd2..HEAD
+git -C .work/application log --reverse --format='%H %s' 36c518d82febfc36a2ce65ab5557ab14948e9afa..HEAD
 implementation=<目标组完整实现SHA>
 preceding=$(git rev-parse "$implementation^1")
 git worktree add -b edit/fallback .work/edit-fallback "$implementation"
@@ -113,7 +113,7 @@ mv patches/fallback/changes.patch.next patches/fallback/changes.patch
 
 构建复用旧 fork 有效 CLI/cronet、gomobile、NDK r28、JDK 17 与 Gradle 步骤。Android 子模块使用上游 gitlink 固定版本，不 checkout 浮动 main/dev。仅编译 arm64 libbox，两个原有 Android API 变体仍保留；必须从日志核实 transport/iwan 和 protocol/iwan 都被编译。稳定签名四 secret 缺一即失败，禁止临时密钥。签名文件仅存在于运行器并清理，不上传源码工作树。
 
-发布标签为 `patchset-<application.branch>`，例如 `patchset-v1.14.4-patchset-2`，指向精确维护 SHA；Release 正文记录上游 base、应用 branch/commit/tree 和重建入口。它与官方 `v1.14.4`、应用版本分支是三种不同对象。资产来自该次核对后的构建，发布前核完整白名单；同名 Release/tag 不覆盖，不使用 --clobber、--replace 或 force。应用版本分支按当前授权用精确 refspec 推送，保留上游 workflow 的原文归档，不启用上游 workflow。
+发布标签为 `patchset-<application.branch>`，例如 `patchset-v1.14.7-patchset-2`，指向精确维护 SHA。Release 正文记录上游 base、应用 branch/commit/tree 和重建入口。官方 `v1.14.7` 指向上游 base，应用版本分支指向生成的快照。资产来自该次核对后的构建，发布前核完整白名单。同名 Release/tag 不覆盖，不使用 --clobber、--replace 或 force。应用版本分支按当前授权用精确 refspec 推送，上游 workflow 仅保留停用的原文归档。
 
 源码/指引/生成器输入改变须增加快照名；纯维护文档、测试合同或 workflow 调整可验证同一快照而不再发布。发布失败时先核 GitHub 上该次 Release/tag 状态，不盲目重试副作用。若资产构建需要修正而已存在旧发布，创建新快照版本，而非覆盖旧发布。
 

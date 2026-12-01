@@ -1,0 +1,91 @@
+# GolangCI-Lint v2.15.0 findings in official v1.14.7 (36c518d82febfc36a2ce65ab5557ab14948e9afa).
+# Inserted under linters.exclusions only for the corresponding verified application commit.
+    rules:
+      - path: '^cmd/internal/app_store_connect/main\.go$' # 280
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*_, _, err = client\.TestFlight\.UpdateBetaBuildLocalization\(ctx, localization\.ID, common\.Ptr\(releaseNotes\)\)\s*$'
+      - path: '^cmd/internal/app_store_connect/main\.go$' # 388
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*_, _, err = client\.Submission\.UpdateReviewSubmission\(ctx, submission\.ID, nil, common\.Ptr\(true\)\)\s*$'
+      - path: '^cmd/internal/app_store_connect/main\.go$' # 471
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*ReleaseType:   common\.Ptr\("MANUAL"\),\s*$'
+      - path: '^cmd/internal/app_store_connect/main\.go$' # 492, 502
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*PromotionalText: common\.Ptr\(appStorePromotionalText\),\s*$'
+      - path: '^cmd/internal/app_store_connect/main\.go$' # 493, 503
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*WhatsNew:        common\.Ptr\(appStoreWhatsNew\),\s*$'
+      - path: '^cmd/internal/app_store_connect/main\.go$' # 547
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*_, err = client\.Apps\.UpdateBuildForAppStoreVersion\(ctx, version\.ID, common\.Ptr\(build\.ID\)\)\s*$'
+      - path: '^cmd/internal/app_store_connect/main\.go$' # 593
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*created, _, err := client\.Submission\.CreateReviewSubmission\(ctx, appID, common\.Ptr\(platform\)\)\s*$'
+      - path: '^cmd/internal/app_store_connect/main\.go$' # 607
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*_, _, err = client\.Submission\.UpdateReviewSubmission\(ctx, submission\.ID, common\.Ptr\(true\), nil\)\s*$'
+      - path: '^cmd/sing\-box/cmd_api_tailscale_ssh_windows\.go$' # 16
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[\*exec\.ExitError\]$'
+        source: '^\s*if errors\.As\(err, \&exitError\) \{\s*$'
+      - path: '^common/srs/binary\.go$' # 273, 290
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*value = append\(value, common\.Ptr\(badoption\.Prefixable\(prefix\)\)\)\s*$'
+      - path: '^common/tls/utls_client\.go$' # 155
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[\*utls\.ECHRejectionError\]$'
+        source: '^\s*if errors\.As\(err, \&echErr\) \{\s*$'
+      - path: '^dns/client\.go$' # 749, 763
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[RcodeError\]$'
+        source: '^\s*if errors\.As\(err, \&rcodeError\) \{\s*$'
+      - path: '^dns/transport/local/local_darwin\.go$' # 36
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[dns\.RcodeError\]$'
+        source: '^\s*if errors\.As\(err, \&rcodeError\) \{\s*$'
+      - path: '^dns/transport/quic/quic\.go$' # 198
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[\*quic\.IdleTimeoutError\]$'
+        source: '^\s*if errors\.As\(err, \&qIdleErr\) \{\s*$'
+      - path: '^dns/transport/quic/quic\.go$' # 203
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[\*quic\.StatelessResetError\]$'
+        source: '^\s*if errors\.As\(err, \&resetErr\) \{\s*$'
+      - path: '^experimental/cachefile/cache\.go$' # 290
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[bbolt\.PanickedError\]$'
+        source: '^\s*if errors\.As\(err, \&panicErr\) \{\s*$'
+      - path: '^option/resolved\.go$' # 36
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*r\.Listen = \(\*badoption\.Addr\)\(common\.Ptr\(netip\.AddrFrom4\(\[4\]byte\{127, 0, 0, 53\}\)\)\)\s*$'
+      - path: '^option/rule_nested\.go$' # 113
+        linters: [modernize]
+        text: '^stditerators: NumField/Field loop can simplified using Type\.Fields iteration$'
+        source: '^\s*for i := range fieldType\.NumField\(\) \{\s*$'
+      - path: '^schema/generator\.go$' # 197
+        linters: [modernize]
+        text: '^stditerators: NumField/Field loop can simplified using Type\.Fields iteration$'
+        source: '^\s*for i := range structType\.NumField\(\) \{\s*$'
+      - path: '^service/derp/service\.go$' # 102
+        linters: [modernize]
+        text: '^newexpr: call of Ptr\(x\) can be simplified to new\(x\)$'
+        source: '^\s*options\.STUN\.Listen = \(\*badoption\.Addr\)\(common\.Ptr\(netip\.IPv6Unspecified\(\)\)\)\s*$'
+      - path: '^service/resolved/resolve1\.go$' # 619
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[dns\.RcodeError\]$'
+        source: '^\s*if errors\.As\(err, \&rcode\) \{\s*$'
+      - path: '^transport/v2raywebsocket/conn\.go$' # 300
+        linters: [modernize]
+        text: '^errorsastype: errors\.As can be simplified using AsType\[wsutil\.ClosedError\]$'
+        source: '^\s*if errors\.As\(err, \&closedErr\) \{\s*$'

@@ -1,10 +1,10 @@
 {
   "format": 1,
   "upstream": "https://github.com/SagerNet/sing-box.git",
-  "base": "c005f35300ce76427dc285481ec5695f5b179cd2",
+  "base": "36c518d82febfc36a2ce65ab5557ab14948e9afa",
   "application": {
-    "ref": "refs/tags/v1.14.4",
-    "branch": "v1.14.4"
+    "ref": "refs/tags/v1.14.7",
+    "branch": "v1.14.7"
   },
   "patches": [
     {

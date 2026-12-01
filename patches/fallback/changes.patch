@@ -1,5 +1,5 @@
 diff --git a/adapter/outbound.go b/adapter/outbound.go
-index d8783cbe75e4236002102190b01aef69b4cce8e2..a62e9b8cd6c78edb296d8fd0d2a42667cb76d6ff 100644
+index 70c4be5c7451b6203736c61b5c06a8d3098ac5d9..7dd0c73c369c1b0e356940e280a31e428504e81a 100644
 --- a/adapter/outbound.go
 +++ b/adapter/outbound.go
 @@ -31,6 +31,11 @@ type OutboundWithMultiplex interface {
@@ -36,10 +36,10 @@ index 7c92ab43ba5d5bdfd9c4f485bf2a55743be8f590..7a66f6de7db98cadebc2152d8540e16b
  		return "Unknown"
  	}
 diff --git a/daemon/started_service.go b/daemon/started_service.go
-index 41c9c926a0709981d42aac5a742ebf8b02b96c61..17fdfc8f5fdf3c3c8c5f773bf3fc143887dfe74a 100644
+index f772a54be26edbf30e1af6beacde09161474e81f..bd34472fa335ece3886882573c64330d7e5392c6 100644
 --- a/daemon/started_service.go
 +++ b/daemon/started_service.go
-@@ -728,10 +728,12 @@ func (s *StartedService) URLTest(ctx context.Context, request *URLTestRequest) (
+@@ -729,10 +729,12 @@ func (s *StartedService) URLTest(ctx context.Context, request *URLTestRequest) (
  		return nil, status.Error(codes.NotFound, "outbound not found: "+outboundTag)
  	}
  	historyStorage := boxService.urlTestHistoryStorage
@@ -227,7 +227,7 @@ index d2203de8c7200f904155b0da52ec311a22d3978e..22cca6fe37469b4e4b2e9fd68ed5523c
  
  #### tag
 diff --git a/docs/schema.json b/docs/schema.json
-index 2bfbdeb68672ff8441c845417e9286f301cc03ad..d96ad2c1c374f0a943935140d1a807e35db57d01 100644
+index d3ec39c72eb4b9930defb58640117a7af0db5894..08725310b994988cea40ade3f8b56a46f59afa86 100644
 --- a/docs/schema.json
 +++ b/docs/schema.json
 @@ -11316,6 +11316,40 @@
@@ -313,7 +313,7 @@ index bc0c07e47902c44cda57eb14f7de6ca13a6b698c..d017ab2e0f3de7ee76ee10e8e5e6a916
 +}
 diff --git a/protocol/group/fallback.go b/protocol/group/fallback.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..e08295ccf169b9bb3e5f8491fc20af199c200511
+index 0000000000000000000000000000000000000000..6bf3f70233b9c6ea8a89ab9ee637922abecdf919
 --- /dev/null
 +++ b/protocol/group/fallback.go
 @@ -0,0 +1,524 @@
@@ -439,9 +439,9 @@ index 0000000000000000000000000000000000000000..e08295ccf169b9bb3e5f8491fc20af19
 +	return s.group.interruptGroup.Add(closer, true)
 +}
 +
-+func (s *Fallback) References() []string {
++func (s *Fallback) References() ([]string, []string) {
 +	if s.group == nil {
-+		return nil
++		return nil, nil
 +	}
 +	selectedOutboundTCP, selectedOutboundUDP := s.group.selectedOutbounds()
 +	var references []string
@@ -451,7 +451,7 @@ index 0000000000000000000000000000000000000000..e08295ccf169b9bb3e5f8491fc20af19
 +	if selectedOutboundUDP != nil && selectedOutboundUDP != selectedOutboundTCP {
 +		references = append(references, selectedOutboundUDP.Tag())
 +	}
-+	return references
++	return references, nil
 +}
 +
 +func (s *Fallback) URLTest(ctx context.Context) (map[string]uint16, error) {
@@ -1045,7 +1045,7 @@ index 5e696c754aa427e0c51bddbc0b5d251fad9b766f..df208dfc2c47c82bd367e376ef3e0224
 +
 +var _ adapter.Outbound = (*fallbackRaceTestOutbound)(nil)
 diff --git a/protocol/group/fallback_test.go b/protocol/group/fallback_test.go
-index 7534d7ec0581be0aa8efcef7567fc0ba9eab94f7..ce459fc630a35353fe7dd5d71a39abbec453489e 100644
+index 7534d7ec0581be0aa8efcef7567fc0ba9eab94f7..94c44a2b874c10d836eef2ae832a9f0f2acb98ce 100644
 --- a/protocol/group/fallback_test.go
 +++ b/protocol/group/fallback_test.go
 @@ -2,10 +2,32 @@ package group
@@ -1676,7 +1676,7 @@ index 7534d7ec0581be0aa8efcef7567fc0ba9eab94f7..ce459fc630a35353fe7dd5d71a39abbe
 +	if fallback.Selected(N.NetworkTCP) != secondary || fallback.Selected(N.NetworkUDP) != nested {
 +		t.Fatal("TCP failure changed the wrong network selection")
 +	}
-+	if references := fallback.References(); !slices.Equal(references, []string{secondary.Tag(), nested.Tag()}) {
++	if references, _ := fallback.References(); !slices.Equal(references, []string{secondary.Tag(), nested.Tag()}) {
 +		t.Fatalf("expected both network selections in references, got %v", references)
 +	}
 +}
@@ -1748,10 +1748,10 @@ index 7534d7ec0581be0aa8efcef7567fc0ba9eab94f7..ce459fc630a35353fe7dd5d71a39abbe
 +	}
 +}
 diff --git a/protocol/group/urltest.go b/protocol/group/urltest.go
-index 6848f154fa640365705460dea6473ad323ce9e66..8e5aad58974e8401d833a0b3303735accb84a816 100644
+index 476319d8986d50b2925db617a1e15b4b480796cc..b223ff1b41ed3298d6384a17dd2f0eaf42f5c4fd 100644
 --- a/protocol/group/urltest.go
 +++ b/protocol/group/urltest.go
-@@ -465,6 +465,16 @@ func (b *urlTestBatch) test(outbounds []adapter.Outbound, link string, interval
+@@ -481,6 +481,16 @@ func (b *urlTestBatch) test(outbounds []adapter.Outbound, link string, interval
  				b.access.Unlock()
  				return nil, nil
  			})
@@ -1769,27 +1769,42 @@ index 6848f154fa640365705460dea6473ad323ce9e66..8e5aad58974e8401d833a0b3303735ac
  			b.checked[tag] = true
  			b.groups = append(b.groups, nested)
 diff --git a/route/conn.go b/route/conn.go
-index cff6b1397d02e2dc98d806556af66f01d25fa19c..f2b9fb9a625152c4d7243188d3a332e5638fc6f8 100644
+index 66bdcf0a7a6a98cdf041233ceebb6494c39416d7..6744d907a0f3954582bb86ae0cb8a55e9477e486 100644
 --- a/route/conn.go
 +++ b/route/conn.go
-@@ -286,7 +286,13 @@ func (m *ConnectionManager) deleteURLTestHistory(chain []adapter.Outbound) {
- 		_, isURLTestGroup := it.(adapter.URLTestGroup)
- 		return isURLTestGroup
- 	}) {
--		m.urlTestHistory.DeleteURLTestHistory(chain[len(chain)-1].Tag())
-+		failedTag := chain[len(chain)-1].Tag()
-+		m.urlTestHistory.DeleteURLTestHistory(failedTag)
-+		for _, outbound := range slices.Backward(chain) {
-+			if listener, loaded := outbound.(adapter.OutboundConnectionFailureListener); loaded {
-+				listener.ConnectionFailed(failedTag)
-+			}
+@@ -291,16 +291,21 @@ func (m *ConnectionManager) deleteURLTestHistory(chain []adapter.Outbound, err e
+ 	if E.IsClosedOrCanceled(err) {
+ 		return
+ 	}
+-	urlTestGroups := common.FilterIsInstance(chain, func(it adapter.Outbound) (adapter.URLTestGroup, bool) {
+-		group, isURLTestGroup := it.(adapter.URLTestGroup)
+-		return group, isURLTestGroup
+-	})
+-	if len(urlTestGroups) == 0 {
++	if !slices.ContainsFunc(chain, func(outbound adapter.Outbound) bool {
++		_, isURLTestGroup := outbound.(adapter.URLTestGroup)
++		return isURLTestGroup
++	}) {
+ 		return
+ 	}
+-	m.urlTestHistory.DeleteURLTestHistory(chain[len(chain)-1].Tag())
+-	for _, group := range slices.Backward(urlTestGroups) {
+-		group.PerformUpdateCheck()
++	failedTag := chain[len(chain)-1].Tag()
++	m.urlTestHistory.DeleteURLTestHistory(failedTag)
++	for _, outbound := range slices.Backward(chain) {
++		switch outbound := outbound.(type) {
++		case adapter.OutboundConnectionFailureListener:
++			outbound.ConnectionFailed(failedTag)
++		case adapter.URLTestGroup:
++			outbound.PerformUpdateCheck()
 +		}
  	}
  }
  
 diff --git a/route/fallback_test.go b/route/fallback_test.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..e419c7245923225a4923dd277ce08fc8633546a0
+index 0000000000000000000000000000000000000000..58becb029bf1dc57113a63b6b1e4ed875270abe4
 --- /dev/null
 +++ b/route/fallback_test.go
 @@ -0,0 +1,221 @@
@@ -1950,7 +1965,7 @@ index 0000000000000000000000000000000000000000..e419c7245923225a4923dd277ce08fc8
 +				if fallback.Selected(N.NetworkTCP) != secondary || fallback.Selected(N.NetworkUDP) != secondary {
 +					t.Fatal("routed leaf failure did not update fallback selection")
 +				}
-+				if references := fallback.References(); !slices.Equal(references, []string{secondary.Tag()}) {
++				if references, _ := fallback.References(); !slices.Equal(references, []string{secondary.Tag()}) {
 +					t.Fatalf("expected secondary reference after switching, got %v", references)
 +				}
 +				if err := request(); !errors.Is(err, secondary.err) {
@@ -1990,7 +2005,7 @@ index 0000000000000000000000000000000000000000..e419c7245923225a4923dd277ce08fc8
 +			}
 +			closer := new(fallbackRouteTestCloser)
 +			onClose := registerInterrupt(chain, closer, nil)
-+			router.connection.(*ConnectionManager).deleteURLTestHistory(chain)
++			router.connection.(*ConnectionManager).deleteURLTestHistory(chain, primary.err)
 +			if interruptConnections && closer.closed != 1 || !interruptConnections && closer.closed != 0 {
 +				t.Fatalf("unexpected close count on switch: %d", closer.closed)
 +			}
