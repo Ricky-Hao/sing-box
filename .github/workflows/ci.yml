@@ -31,7 +31,8 @@ jobs:
       tree: ${{ steps.source.outputs.tree }}
       version: ${{ steps.source.outputs.version }}
       tag: ${{ steps.source.outputs.tag }}
-      release: ${{ steps.source.outputs.release == 'true' && steps.merge.outputs.merged == 'true' }}
+      release: ${{ steps.merge.outputs.merged == 'true' }}
+      recovery: ${{ steps.recovery.outputs.eligible == 'true' && (github.event_name == 'pull_request' || steps.merge.outputs.merged == 'true') }}
       groups: ${{ steps.source.outputs.groups }}
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
@@ -50,17 +51,48 @@ jobs:
             PREVIOUS_SHA=HEAD^1
           fi
           python3 tools/ci.py --maintenance "$MAINTENANCE_SHA" --previous "$PREVIOUS_SHA"
+      # Run 46681711579 never acquired a hosted runner for the macOS runtime test.
+      - name: Identify the one-time v1.14.7 recovery
+        id: recovery
+        if: >-
+          github.repository == 'Ricky-Hao/sing-box' &&
+          (github.event.before || github.event.pull_request.base.sha) == '1df4ab33ce3eeb7c24e4f3cc259f26bdbfb9690d' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.forced) ||
+           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'release/recover-v1.14.7')) &&
+          steps.source.outputs.release == 'false' &&
+          steps.source.outputs.base == '36c518d82febfc36a2ce65ab5557ab14948e9afa' &&
+          steps.source.outputs.branch == 'v1.14.7' &&
+          steps.source.outputs.commit == '94b0c9c817f1d36a4a149dbd6e79345c45b012fd' &&
+          steps.source.outputs.tree == 'f118683415b31a546ee3a9202029c12453ea3b9d'
+        env:
+          RECOVERY_BASE: ${{ github.event.before || github.event.pull_request.base.sha }}
+        run: |
+          parent=$(git rev-parse HEAD^1)
+          changed=$(git diff --name-only "$RECOVERY_BASE" HEAD --)
+          recovery_paths=$(printf '%s\n' .github/workflows/build.yml .github/workflows/ci.yml)
+          if [ "$parent" = "$RECOVERY_BASE" ] && [ "$changed" = "$recovery_paths" ]; then
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Require a merged main PR for publishing
         id: merge
-        if: github.event_name == 'push' && steps.source.outputs.release == 'true'
+        if: github.event_name == 'push' && (steps.source.outputs.release == 'true' || steps.recovery.outputs.eligible == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RECOVERY_ELIGIBLE: ${{ steps.recovery.outputs.eligible }}
         run: |
+          query='.[] | select(.merged_at != null and .base.ref == "main")'
+          if [ "$RECOVERY_ELIGIBLE" = true ]; then
+            query+=' | select(.head.repo.full_name == "Ricky-Hao/sing-box" and .head.ref == "release/recover-v1.14.7")'
+          fi
           merged_shas=$(gh api --paginate "repos/$GH_REPO/commits/$MAINTENANCE_SHA/pulls?per_page=100" \
-            --jq '.[] | select(.merged_at != null and .base.ref == "main") | .merge_commit_sha')
+            --jq "$query | .merge_commit_sha")
           if grep -Fx "$MAINTENANCE_SHA" <<< "$merged_shas" > /dev/null; then
             echo 'merged=true' >> "$GITHUB_OUTPUT"
+            if [ "$RECOVERY_ELIGIBLE" = true ]; then
+              echo '::notice::The v1.14.7 recovery skips the macOS runtime test.'
+            fi
           else
             echo '::notice::No merged main PR for this exact commit; validation only.'
           fi
@@ -135,6 +167,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        exclude: ${{ fromJSON(needs.prepare.outputs.recovery == 'true' && '[{"os":"macos-latest"}]' || '[]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
