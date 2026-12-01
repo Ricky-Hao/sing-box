@@ -196,13 +196,29 @@ jobs:
         with:
           go-version: 1.26.7
           cache-dependency-path: .work/application/go.sum
+      - name: Prepare lint configuration
+        id: lint-config
+        env:
+          APPLICATION_COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          config=.golangci.yml
+          # Apply the verified v1.14.7 exclusions only to this rebuilt snapshot.
+          if [ "$APPLICATION_COMMIT" = 94b0c9c817f1d36a4a149dbd6e79345c45b012fd ]; then
+            config=../golangci-v1.14.7.yml
+            sed -e '/^run:$/a\  relative-path-mode: wd' \
+                -e '/^  exclusions:$/r tools/golangci-v1.14.7-exclusions.yml' \
+                .work/application/.golangci.yml > ".work/application/$config"
+          fi
+          printf 'config=%s\n' "$config" >> "$GITHUB_OUTPUT"
       - uses: golangci/golangci-lint-action@v8
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
         with:
-          version: latest
-          args: --timeout=30m
+          version: v2.15.0
+          args: >-
+            --timeout=30m --config=${{ steps.lint-config.outputs.config }}
+            --max-same-issues=0 --max-issues-per-linter=0 --uniq-by-line=false
           working-directory: .work/application
           install-mode: binary
           verify: false

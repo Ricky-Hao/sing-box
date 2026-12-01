@@ -106,160 +106,144 @@ index 0000000000000000000000000000000000000000..7534d7ec0581be0aa8efcef7567fc0ba
 +	return nil
 +}
 diff --git a/protocol/group/urltest.go b/protocol/group/urltest.go
-index 46049d2385a54dcc06b37580db2bc95a2579daca..6848f154fa640365705460dea6473ad323ce9e66 100644
+index f4063a0d61644769061a72b1267e2c730edc896a..476319d8986d50b2925db617a1e15b4b480796cc 100644
 --- a/protocol/group/urltest.go
 +++ b/protocol/group/urltest.go
-@@ -106,9 +106,9 @@ func (s *URLTest) All() []string {
+@@ -106,11 +106,10 @@ func (s *URLTest) All() []string {
+ }
+ 
  func (s *URLTest) Selected(network string) adapter.Outbound {
- 	var outbound adapter.Outbound
+-	var outbound adapter.Outbound
++	selection := s.group.selection.Load()
++	outbound := selection.tcp
  	if network == N.NetworkUDP {
--		outbound = s.group.selectedOutboundUDP
-+		outbound = s.group.selectedOutbound(N.NetworkUDP)
- 	} else {
--		outbound = s.group.selectedOutboundTCP
-+		outbound = s.group.selectedOutbound(N.NetworkTCP)
+-		outbound = s.group.selectedOutboundUDP.Load()
+-	} else {
+-		outbound = s.group.selectedOutboundTCP.Load()
++		outbound = selection.udp
  	}
  	if outbound == nil {
  		outbound, _ = s.group.Select(network)
-@@ -126,12 +126,13 @@ func (s *URLTest) References() []string {
- 	if group == nil {
- 		return nil
+@@ -129,13 +128,12 @@ func (s *URLTest) References() ([]string, []string) {
+ 		return nil, nil
  	}
-+	selectedOutboundTCP, selectedOutboundUDP := group.selectedOutbounds()
  	var references []string
--	if group.selectedOutboundTCP != nil {
--		references = append(references, group.selectedOutboundTCP.Tag())
-+	if selectedOutboundTCP != nil {
-+		references = append(references, selectedOutboundTCP.Tag())
+-	selectedOutboundTCP := group.selectedOutboundTCP.Load()
+-	selectedOutboundUDP := group.selectedOutboundUDP.Load()
+-	if selectedOutboundTCP != nil {
+-		references = append(references, selectedOutboundTCP.Tag())
++	selection := group.selection.Load()
++	if selection.tcp != nil {
++		references = append(references, selection.tcp.Tag())
  	}
--	if group.selectedOutboundUDP != nil && group.selectedOutboundUDP != group.selectedOutboundTCP {
--		references = append(references, group.selectedOutboundUDP.Tag())
-+	if selectedOutboundUDP != nil && selectedOutboundUDP != selectedOutboundTCP {
-+		references = append(references, selectedOutboundUDP.Tag())
+-	if selectedOutboundUDP != nil && selectedOutboundUDP != selectedOutboundTCP {
+-		references = append(references, selectedOutboundUDP.Tag())
++	if selection.udp != nil && selection.udp != selection.tcp {
++		references = append(references, selection.udp.Tag())
  	}
- 	return references
+ 	return references, nil
  }
-@@ -171,9 +172,9 @@ func (s *URLTest) DialContext(ctx context.Context, network string, destination M
+@@ -174,12 +172,13 @@ func (s *URLTest) InterfaceUpdated(ctx context.Context) {
+ 
+ func (s *URLTest) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
+ 	s.group.Touch()
++	selection := s.group.selection.Load()
  	var outbound adapter.Outbound
  	switch N.NetworkName(network) {
  	case N.NetworkTCP:
--		outbound = s.group.selectedOutboundTCP
-+		outbound = s.group.selectedOutbound(N.NetworkTCP)
+-		outbound = s.group.selectedOutboundTCP.Load()
++		outbound = selection.tcp
  	case N.NetworkUDP:
--		outbound = s.group.selectedOutboundUDP
-+		outbound = s.group.selectedOutbound(N.NetworkUDP)
+-		outbound = s.group.selectedOutboundUDP.Load()
++		outbound = selection.udp
  	default:
  		return nil, E.Extend(N.ErrUnknownNetwork, network)
  	}
-@@ -194,7 +195,7 @@ func (s *URLTest) DialContext(ctx context.Context, network string, destination M
+@@ -203,7 +202,7 @@ func (s *URLTest) DialContext(ctx context.Context, network string, destination M
  
  func (s *URLTest) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
  	s.group.Touch()
--	outbound := s.group.selectedOutboundUDP
-+	outbound := s.group.selectedOutbound(N.NetworkUDP)
+-	outbound := s.group.selectedOutboundUDP.Load()
++	outbound := s.group.selection.Load().udp
  	if outbound == nil {
  		outbound, _ = s.group.Select(N.NetworkUDP)
  	}
-@@ -225,6 +226,7 @@ type URLTestGroup struct {
+@@ -222,6 +221,11 @@ func (s *URLTest) ListenPacket(ctx context.Context, destination M.Socksaddr) (ne
+ 	return nil, err
+ }
+ 
++type urlTestSelection struct {
++	tcp adapter.Outbound
++	udp adapter.Outbound
++}
++
+ type URLTestGroup struct {
+ 	ctx                          context.Context
+ 	outbound                     adapter.OutboundManager
+@@ -235,8 +239,7 @@ type URLTestGroup struct {
+ 	idleTimeout                  time.Duration
+ 	history                      *urltest.HistoryStorage
  	checking                     atomic.Bool
- 	selectedOutboundTCP          adapter.Outbound
- 	selectedOutboundUDP          adapter.Outbound
-+	selectedOutboundAccess       sync.RWMutex
+-	selectedOutboundTCP          common.TypedValue[adapter.Outbound]
+-	selectedOutboundUDP          common.TypedValue[adapter.Outbound]
++	selection                    common.TypedValue[urlTestSelection]
  	interruptGroup               *interrupt.Group
  	interruptExternalConnections bool
  	access                       sync.Mutex
-@@ -308,22 +310,34 @@ func (g *URLTestGroup) Close() error {
- }
- 
- func (g *URLTestGroup) Select(network string) (adapter.Outbound, bool) {
--	var minDelay uint16
--	var minOutbound adapter.Outbound
-+	return g.selectOutbound(network, g.selectedOutbound(network))
-+}
-+
-+func (g *URLTestGroup) selectedOutbound(network string) adapter.Outbound {
-+	g.selectedOutboundAccess.RLock()
-+	defer g.selectedOutboundAccess.RUnlock()
+@@ -329,11 +332,12 @@ func (g *URLTestGroup) Select(network string) (adapter.Outbound, bool) {
+ 	var minDelay uint16
+ 	var minOutbound adapter.Outbound
+ 	var selectedOutbound adapter.Outbound
++	selection := g.selection.Load()
  	switch network {
  	case N.NetworkTCP:
--		if g.selectedOutboundTCP != nil {
--			if history := g.history.LoadURLTestHistory(RealTag(g.selectedOutboundTCP, N.NetworkTCP)); history != nil {
--				minOutbound = g.selectedOutboundTCP
--				minDelay = history.Delay
--			}
--		}
-+		return g.selectedOutboundTCP
+-		selectedOutbound = g.selectedOutboundTCP.Load()
++		selectedOutbound = selection.tcp
  	case N.NetworkUDP:
--		if g.selectedOutboundUDP != nil {
--			if history := g.history.LoadURLTestHistory(RealTag(g.selectedOutboundUDP, N.NetworkUDP)); history != nil {
--				minOutbound = g.selectedOutboundUDP
--				minDelay = history.Delay
--			}
-+		return g.selectedOutboundUDP
-+	}
-+	return nil
-+}
-+
-+func (g *URLTestGroup) selectedOutbounds() (adapter.Outbound, adapter.Outbound) {
-+	g.selectedOutboundAccess.RLock()
-+	defer g.selectedOutboundAccess.RUnlock()
-+	return g.selectedOutboundTCP, g.selectedOutboundUDP
-+}
-+
-+func (g *URLTestGroup) selectOutbound(network string, current adapter.Outbound) (adapter.Outbound, bool) {
-+	var minDelay uint16
-+	var minOutbound adapter.Outbound
-+	if current != nil {
-+		if history := g.history.LoadURLTestHistory(RealTag(current, network)); history != nil {
-+			minOutbound = current
-+			minDelay = history.Delay
- 		}
+-		selectedOutbound = g.selectedOutboundUDP.Load()
++		selectedOutbound = selection.udp
  	}
- 	for _, detour := range g.outbounds {
-@@ -503,24 +517,31 @@ func (b *urlTestBatch) test(outbounds []adapter.Outbound, link string, interval
- func (g *URLTestGroup) performUpdateCheck() {
- 	g.updateAccess.Lock()
- 	defer g.updateAccess.Unlock()
-+	selectedOutboundTCP, selectedOutboundUDP := g.selectedOutbounds()
-+	nextOutboundTCP := selectedOutboundTCP
-+	nextOutboundUDP := selectedOutboundUDP
- 	var (
+ 	if selectedOutbound != nil {
+ 		if history := g.history.LoadURLTestHistory(RealTag(selectedOutbound, network)); history != nil {
+@@ -535,22 +539,24 @@ func (g *URLTestGroup) performUpdateCheck() bool {
  		updated  bool
  		selected bool
  	)
--	if outbound, exists := g.Select(N.NetworkTCP); outbound != nil && (g.selectedOutboundTCP == nil || (exists && outbound != g.selectedOutboundTCP)) {
--		if g.selectedOutboundTCP != nil {
-+	if outbound, exists := g.selectOutbound(N.NetworkTCP, selectedOutboundTCP); outbound != nil && (selectedOutboundTCP == nil || (exists && outbound != selectedOutboundTCP)) {
-+		if selectedOutboundTCP != nil {
+-	selectedOutboundTCP := g.selectedOutboundTCP.Load()
+-	if outbound, _ := g.Select(N.NetworkTCP); outbound != nil && outbound != selectedOutboundTCP {
+-		if selectedOutboundTCP != nil {
++	selection := g.selection.Load()
++	if outbound, _ := g.Select(N.NetworkTCP); outbound != nil && outbound != selection.tcp {
++		if selection.tcp != nil {
  			updated = true
  		}
--		g.selectedOutboundTCP = outbound
-+		nextOutboundTCP = outbound
+-		g.selectedOutboundTCP.Store(outbound)
++		selection.tcp = outbound
  		selected = true
  	}
--	if outbound, exists := g.Select(N.NetworkUDP); outbound != nil && (g.selectedOutboundUDP == nil || (exists && outbound != g.selectedOutboundUDP)) {
--		if g.selectedOutboundUDP != nil {
-+	if outbound, exists := g.selectOutbound(N.NetworkUDP, selectedOutboundUDP); outbound != nil && (selectedOutboundUDP == nil || (exists && outbound != selectedOutboundUDP)) {
-+		if selectedOutboundUDP != nil {
+-	selectedOutboundUDP := g.selectedOutboundUDP.Load()
+-	if outbound, _ := g.Select(N.NetworkUDP); outbound != nil && outbound != selectedOutboundUDP {
+-		if selectedOutboundUDP != nil {
++	if outbound, _ := g.Select(N.NetworkUDP); outbound != nil && outbound != selection.udp {
++		if selection.udp != nil {
  			updated = true
  		}
--		g.selectedOutboundUDP = outbound
-+		nextOutboundUDP = outbound
+-		g.selectedOutboundUDP.Store(outbound)
++		selection.udp = outbound
  		selected = true
  	}
-+	g.selectedOutboundAccess.Lock()
-+	g.selectedOutboundTCP = nextOutboundTCP
-+	g.selectedOutboundUDP = nextOutboundUDP
-+	g.selectedOutboundAccess.Unlock()
++	if selected {
++		g.selection.Store(selection)
++	}
  	if updated {
  		g.interruptGroup.Interrupt(g.interruptExternalConnections)
  	}
 diff --git a/protocol/group/urltest_race_test.go b/protocol/group/urltest_race_test.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..05d31f009179ce9d42c6e771295893f0f52e5617
+index 0000000000000000000000000000000000000000..e190855a891f89ea9ea0ecad76cac9bf9bdcb72f
 --- /dev/null
 +++ b/protocol/group/urltest_race_test.go
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,211 @@
 +package group
 +
 +import (
@@ -370,6 +354,11 @@ index 0000000000000000000000000000000000000000..05d31f009179ce9d42c6e771295893f0
 +			selected := urlTest.Selected(N.NetworkTCP)
 +			if selected != primary && selected != secondary {
 +				errCh <- fmt.Errorf("unexpected selected outbound %v", selected)
++				return
++			}
++			references, dnsServers := urlTest.References()
++			if len(references) != 1 || len(dnsServers) != 0 {
++				errCh <- fmt.Errorf("expected one shared TCP and UDP reference, got outbounds %v and DNS servers %v", references, dnsServers)
 +				return
 +			}
 +			runtime.Gosched()

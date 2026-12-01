@@ -650,7 +650,7 @@ index 0000000000000000000000000000000000000000..6825b35d730a4bd412dd25b963cf069f
 +- 不支持段路由和发送方向分片。
 +- 不保证兼容第三方 iWAN 客户端。
 diff --git a/docs/installation/build-from-source.md b/docs/installation/build-from-source.md
-index 413b77262c5506c70a7b0d638290a911054e7912..0205a8684808fb47b31d493b32c57ddf315d4b84 100644
+index 1651b034194325a2ffd92aa822d443868b742091..8bd0b3c36e4f33c6f90a327265b5ddc38977521d 100644
 --- a/docs/installation/build-from-source.md
 +++ b/docs/installation/build-from-source.md
 @@ -6,6 +6,11 @@ icon: material/file-code
@@ -659,8 +659,8 @@ index 413b77262c5506c70a7b0d638290a911054e7912..0205a8684808fb47b31d493b32c57ddf
  
 +### sing-box 1.14
 +
-+* The minimum version is defined in `go.mod`, currently Go 1.25.5.
-+* Release builds for `v1.14.4` use Go 1.26.10; this fork retains Go 1.26.7 for its devcontainer and Test/Lint workflows.
++* The minimum version is defined in `go.mod`, currently Go 1.26.0.
++* This fork builds releases with Go 1.26.10 and uses Go 1.26.7 for its devcontainer and Test/Lint workflows.
 +
  ### sing-box 1.11
  
@@ -672,7 +672,7 @@ index 413b77262c5506c70a7b0d638290a911054e7912..0205a8684808fb47b31d493b32c57ddf
 +| `with_iwan`                        | :material-check:     | This fork's [iWAN endpoint](/configuration/endpoint/iwan/) and [inbound](/configuration/inbound/iwan/). Requires `with_gvisor`; both tags are included in the CLI and mobile/libbox defaults. |
  | `with_utls`                        | :material-check:     | Build with [uTLS](https://github.com/refraction-networking/utls) support for TLS outbound, see [TLS](/configuration/shared/tls#utls).                                                                                                                                                                                          |
  | `with_acme`                        | :material-check:     | Build with ACME TLS certificate issuer support, see [TLS](/configuration/shared/tls/).                                                                                                                                                                                                                                         |
- | `with_clash_api`                   | :material-check:     | Build with Clash API support, see [Experimental](/configuration/experimental#clash-api-fields).                                                                                                                                                                                                                                |
+ | `with_clash_api`                   | :material-check:     | Build with Clash API support, see [Clash API](/configuration/experimental/clash-api/).                                                                                                                                                                                                                                         |
 @@ -86,6 +92,8 @@ The default build tag lists and linker flags are available as files in the repos
  | `release/DEFAULT_BUILD_TAGS_OTHERS` | Default for other platforms (no `with_naive_outbound`). |
  | `release/LDFLAGS` | Required linker flags (see above). |
@@ -683,7 +683,7 @@ index 413b77262c5506c70a7b0d638290a911054e7912..0205a8684808fb47b31d493b32c57ddf
  
  NaiveProxy outbound requires special build configurations depending on your target platform.
 diff --git a/docs/installation/build-from-source.zh.md b/docs/installation/build-from-source.zh.md
-index c99a714c2eaab6f5faed135c688d0d9d5adb3dde..35554afd088f12968dfc227bdfdfa3b054ae1ea5 100644
+index 17fd1403505f259922c7a6e0ebf2d9dac96e8e79..423e7926fab3e891605b3f0007e613b858510cbf 100644
 --- a/docs/installation/build-from-source.zh.md
 +++ b/docs/installation/build-from-source.zh.md
 @@ -6,6 +6,11 @@ icon: material/file-code
@@ -692,8 +692,8 @@ index c99a714c2eaab6f5faed135c688d0d9d5adb3dde..35554afd088f12968dfc227bdfdfa3b0
  
 +### sing-box 1.14
 +
-+* 最低版本由 `go.mod` 指定，当前为 Go 1.25.5。
-+* `v1.14.4` 发布构建使用 Go 1.26.10；本 fork 保留的 devcontainer 和 Test/Lint 使用 Go 1.26.7。
++* 最低版本由 `go.mod` 指定，当前为 Go 1.26.0。
++* 本 fork 发布构建使用 Go 1.26.10，devcontainer 和 Test/Lint 使用 Go 1.26.7。
 +
  ### sing-box 1.11
  
@@ -705,7 +705,7 @@ index c99a714c2eaab6f5faed135c688d0d9d5adb3dde..35554afd088f12968dfc227bdfdfa3b0
 +| `with_iwan`                        | :material-check:  | 本 fork 的 [iWAN 端点](/zh/configuration/endpoint/iwan/)和[入站](/zh/configuration/inbound/iwan/)，必须同时启用 `with_gvisor`。CLI 和 mobile/libbox 默认标签均包含这两个标记。 |
  | `with_utls`                        | :material-check:  | Build with [uTLS](https://github.com/refraction-networking/utls) support for TLS outbound, see [TLS](/zh/configuration/shared/tls#utls).                                                                                                                                                                                          |
  | `with_acme`                        | :material-check:  | Build with ACME TLS certificate issuer support, see [TLS](/zh/configuration/shared/tls/).                                                                                                                                                                                                                                         |
- | `with_clash_api`                   | :material-check:  | Build with Clash API support, see [Experimental](/zh/configuration/experimental#clash-api-fields).                                                                                                                                                                                                                                |
+ | `with_clash_api`                   | :material-check:  | Build with Clash API support, see [Clash API](/zh/configuration/experimental/clash-api/).                                                                                                                                                                                                                                         |
 @@ -90,6 +96,8 @@ go build -tags "tag_a tag_b" ./cmd/sing-box
  | `release/DEFAULT_BUILD_TAGS_OTHERS` | 其他平台的默认标签（不含 `with_naive_outbound`）。 |
  | `release/LDFLAGS` | 必需的链接器标志（参见上文）。 |
@@ -716,7 +716,7 @@ index c99a714c2eaab6f5faed135c688d0d9d5adb3dde..35554afd088f12968dfc227bdfdfa3b0
  
  NaiveProxy 出站需要根据目标平台进行特殊的构建配置。
 diff --git a/docs/schema.json b/docs/schema.json
-index e028e42866974b90d7fc4e56704ccd172913d324..2bfbdeb68672ff8441c845417e9286f301cc03ad 100644
+index 4d890786dcd807001df623eeaf98a049b107040e..d3ec39c72eb4b9930defb58640117a7af0db5894 100644
 --- a/docs/schema.json
 +++ b/docs/schema.json
 @@ -3415,6 +3415,181 @@

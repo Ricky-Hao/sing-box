@@ -6,7 +6,9 @@
 
 来源：最终源 fork `678d3c3bdf163ad33209f990d79348a334c586b0` 相对 `c005f35300ce76427dc285481ec5695f5b179cd2` 提取。历史 `fa4a1d960c698ec9e90c56fe78d8aa8c651560b3`、修正 `efd5345282e7d719d0837d91435f9dc5a9ada36a`、`b40ca6fcc8ea70428ee1f92aaaeb699578514928`、`194182bfe64ca14b29cc8b3a047ef60ac7f0c0c5` 已并为本组；`2d18736b29c9b82aa029d878e57f4c6f09dc51e8` 的 Fallback schema hunk 同组。
 
-真实依赖：`tcp-urltest`，因为原 `TestFallbackCheckOutboundsSupportsTCPURL` 和预算回归使用 `tcp://`；`urltest-concurrency-fix`，因为原嵌套组测试调用 `newURLTestRaceGroup`，并复用先交付的 manager/race 夹具和文件上下文。后者是当前测试/应用依赖，Fallback 的生产策略没有调用 URLTest 锁方法。不依赖 iWAN 或 DNS 修复。
+v1.14.7 的路由器在实际连接失败后由内向外更新出站组。Fallback 在这条路径上清除失败出站的连续成功计数并重新选路。`References` 按新版 `adapter.Referrer` 返回出站列表和空 DNS 服务器列表。
+
+Fallback 的 TCP 探测和预算回归使用 `tcp-urltest` 提供的 `tcp://`。嵌套组回归调用 `newURLTestRaceGroup`，并与其他回归复用 `urltest-concurrency-fix` 的 manager/race 夹具和文件上下文。Fallback 的生产策略独立于 URLTest 选择同步。完整依赖以 manifest 为准。
 
 文件范围：`protocol/group/fallback*.go` 的功能/业务回归 hunk；`urltest.go` 的 `adapter.URLTestGroup` 嵌套探测 hunk；`adapter/outbound.go`、`option/group.go`、`daemon/started_service.go`、`route/{conn.go,fallback_test.go}`；Fallback 中英文配置/索引和客户端说明。共享常量、registry、schema、mkdocs 仅含 Fallback hunk。完整 18 文件清单见 manifest。
 

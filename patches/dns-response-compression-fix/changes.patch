@@ -1,20 +1,15 @@
 diff --git a/dns/client_truncate.go b/dns/client_truncate.go
-index 90b144a4a994f3ee26d77c13d997fcb8dc898eb1..09ff0cd297c696f458767a023484bc76da6b3d20 100644
+index 38709c47fb606a2b41ea5b6f16208ab0b161d8b2..8d16a7f5ebe1bf8f76d970cf42d11ae396d799e3 100644
 --- a/dns/client_truncate.go
 +++ b/dns/client_truncate.go
-@@ -6,6 +6,32 @@ import (
+@@ -7,6 +7,27 @@ import (
  	"github.com/miekg/dns"
  )
  
-+func compressedMessage(message *dns.Msg) dns.Msg {
-+	compressed := *message
-+	compressed.Compress = true
-+	return compressed
-+}
-+
 +// CompressedMessageLen returns the DNS wire length with name compression enabled.
 +func CompressedMessageLen(message *dns.Msg) int {
-+	compressed := compressedMessage(message)
++	compressed := *message
++	compressed.Compress = true
 +	return compressed.Len()
 +}
 +
@@ -35,33 +30,25 @@ index 90b144a4a994f3ee26d77c13d997fcb8dc898eb1..09ff0cd297c696f458767a023484bc76
  func TruncateDNSMessage(request *dns.Msg, response *dns.Msg, frontHeadroom int, rearHeadroom int) (*buf.Buffer, error) {
  	maxLen := 512
  	if edns0Option := request.IsEdns0(); edns0Option != nil {
-@@ -13,16 +39,16 @@ func TruncateDNSMessage(request *dns.Msg, response *dns.Msg, frontHeadroom int,
+@@ -14,14 +35,13 @@ func TruncateDNSMessage(request *dns.Msg, response *dns.Msg, frontHeadroom int,
  			maxLen = udpSize
  		}
  	}
 -	responseLen := response.Len()
--	compressedResponse := *response
--	compressedResponse.Compress = true
--	if compressedResponse.Len() > maxLen {
--		compressedResponse = *response.Copy()
--		compressedResponse.Truncate(maxLen)
-+	compressedResponseLen := CompressedMessageLen(response)
-+	packedResponse := copyDNSMessage(response)
-+	packedResponse.Compress = true
-+	if compressedResponseLen > maxLen {
-+		packedResponse.Truncate(maxLen)
-+		packedResponse.Compress = true
+-	compressedResponse := response.Copy()
++	compressedResponse := copyDNSMessage(response)
+ 	compressedResponse.Compress = true
+ 	if compressedResponse.Len() > maxLen {
+ 		compressedResponse.Truncate(maxLen)
+ 		compressedResponse.Compress = true
  	}
 -	buffer := buf.NewSize(frontHeadroom + responseLen + 1 + rearHeadroom)
-+	buffer := buf.NewSize(frontHeadroom + UncompressedMessageLen(packedResponse) + 1 + rearHeadroom)
++	buffer := buf.NewSize(frontHeadroom + UncompressedMessageLen(compressedResponse) + 1 + rearHeadroom)
  	buffer.Resize(frontHeadroom, 0)
--	rawMessage, err := compressedResponse.PackBuffer(buffer.FreeBytes())
-+	rawMessage, err := packedResponse.PackBuffer(buffer.FreeBytes())
+ 	rawMessage, err := compressedResponse.PackBuffer(buffer.FreeBytes())
  	if err != nil {
- 		buffer.Release()
- 		return nil, err
-@@ -30,3 +56,26 @@ func TruncateDNSMessage(request *dns.Msg, response *dns.Msg, frontHeadroom int,
- 	buffer.Truncate(len(rawMessage))
+@@ -31,3 +51,27 @@ func TruncateDNSMessage(request *dns.Msg, response *dns.Msg, frontHeadroom int,
+ 	common.Must1(buffer.Write(rawMessage))
  	return buffer, nil
  }
 +
@@ -81,6 +68,7 @@ index 90b144a4a994f3ee26d77c13d997fcb8dc898eb1..09ff0cd297c696f458767a023484bc76
 +	}
 +	copied := make([]dns.RR, len(records))
 +	for index, record := range records {
++		// Preserve nil records for PackBuffer to report as an error.
 +		if record != nil {
 +			copied[index] = dns.Copy(record)
 +		}
@@ -339,37 +327,38 @@ index 0000000000000000000000000000000000000000..80ee3e6d74ad640c36bd238901de6c5b
 +	}
 +}
 diff --git a/protocol/dns/handle.go b/protocol/dns/handle.go
-index 79e3321a8a43f2224baa34d43842942427ddc549..0bcde25b04ec3ad44d38e8053eacccb06a494e79 100644
+index 51dd7450082efc0a576a9b5ff56fb119c401563d..6adbb17149ccd1d45b76378e2ab0a41e88c359ed 100644
 --- a/protocol/dns/handle.go
 +++ b/protocol/dns/handle.go
-@@ -51,13 +51,11 @@ func HandleStreamDNSRequest(ctx context.Context, router adapter.DNSRouter, conn
+@@ -58,13 +58,11 @@ func NewDNSConnection(ctx context.Context, router adapter.DNSRouter, conn net.Co
  }
  
- func writeStreamResponse(conn net.Conn, response *mDNS.Msg) {
+ func writeStreamResponse(conn net.Conn, writeAccess *sync.Mutex, response *mDNS.Msg) {
 -	responseLength := response.Len()
 +	responseLength := dns.UncompressedMessageLen(response)
  	responseBuffer := buf.NewSize(3 + responseLength)
  	defer responseBuffer.Release()
  	responseBuffer.Resize(2, 0)
--	compressedResponse := *response
+-	compressedResponse := response.Copy()
 -	compressedResponse.Compress = true
--	n, err := compressedResponse.PackBuffer(responseBuffer.FreeBytes())
-+	n, err := dns.PackCompressedMessage(response, responseBuffer.FreeBytes())
+-	rawMessage, err := compressedResponse.PackBuffer(responseBuffer.FreeBytes())
++	rawMessage, err := dns.PackCompressedMessage(response, responseBuffer.FreeBytes())
  	if err != nil {
  		return
  	}
 diff --git a/protocol/dns/handle_test.go b/protocol/dns/handle_test.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..b2512869df9b3e5de1e87e07c6861c2ebf25b5dd
+index 0000000000000000000000000000000000000000..9c7bf113ffe8e360e9079af12dbbc654abdaee59
 --- /dev/null
 +++ b/protocol/dns/handle_test.go
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,68 @@
 +package dns
 +
 +import (
 +	"encoding/binary"
 +	"io"
 +	"net"
++	"sync"
 +	"testing"
 +	"time"
 +
@@ -398,8 +387,9 @@ index 0000000000000000000000000000000000000000..b2512869df9b3e5de1e87e07c6861c2e
 +		t.Fatal(err)
 +	}
 +	done := make(chan struct{})
++	var writeAccess sync.Mutex
 +	go func() {
-+		writeStreamResponse(serverConn, response)
++		writeStreamResponse(serverConn, &writeAccess, response)
 +		close(done)
 +	}()
 +

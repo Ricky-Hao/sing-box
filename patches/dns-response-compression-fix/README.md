@@ -4,7 +4,9 @@
 
 来源：旧 fork 最终 `678d3c3bdf163ad33209f990d79348a334c586b0` 相对上游 `c005f35300ce76427dc285481ec5695f5b179cd2` 的净差异；原实现 `eefd3af1900d4b6f833dcb7576ea8ec23f1a79b5` 和后续夹具 lint 修正 `e1d9234536dd150fa3df71d5ecc5c642d5182d97` 同组。
 
-保留原因：准确上游缺少这些修复。依赖：无；不涉及 DNS 服务器选择或系统 resolver。范围为 `dns/{client_truncate.go,client_truncate_test.go}` 和 `protocol/dns/{handle.go,handle_test.go}`，精确清单见 manifest。
+v1.14.7 已包含响应深复制、写入同步和 TCP 长度前缀修复。常规 UDP/TCP 压缩、截断和 EDNS 回归在原版通过。本组沿用上游写入路径，保留按未压缩长度分配和含空资源记录时返回打包错误的行为。[上游深复制](https://github.com/SagerNet/sing-box/commit/eacdf91f1662d9970475dcd26617e7c813095d38) · [上游写入同步](https://github.com/SagerNet/sing-box/commit/3d071e6e41991dd358a8ebbedd1b05bd63eec712) · [上游长度前缀](https://github.com/SagerNet/sing-box/commit/61c94949cfa662f138375978c4d449643b74d5fd)
+
+补丁可独立应用，涉及 `dns/{client_truncate.go,client_truncate_test.go}` 和 `protocol/dns/{handle.go,handle_test.go}`。精确清单见 manifest。
 
 ```sh
 python3 tools/patchset.py generate --target .work/dns-compression --source .work/application --only dns-response-compression-fix

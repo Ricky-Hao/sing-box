@@ -1,6 +1,6 @@
 # iWAN 完整能力
 
-保留原因：上游 v1.14.4 没有 iWAN；本组交付客户端 endpoint、服务端 inbound 和共同协议，以及 gVisor 数据路径、握手/认证/会话/重连/就绪等待、地址池/固定用户地址、路由和返回分发。现存 socket 缓冲、向量写入、Linux 批量 UDP 收发和其他数据路径优化全部保留，不拆成性能组。
+上游 v1.14.7 仍缺少 iWAN。本组交付客户端 endpoint、服务端 inbound 和共同协议，以及 gVisor 数据路径、握手、认证、会话、重连、就绪等待、地址池、固定用户地址、路由和返回分发。组内保留 socket 缓冲、向量写入、Linux 批量 UDP 收发和其他数据路径优化。
 
 必须同时启用 `with_iwan,with_gvisor`；include/stub、CLI 三份默认标签、mobile/libbox 标签和标签回归、必要 lint 接线都在本组。维护 main 决定构建矩阵、工具链、SFA 签名和发布入口。
 

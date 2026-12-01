@@ -1,12 +1,12 @@
 # URLTest 选择并发修复
 
-为既有 URLTest 的 TCP/UDP 选择读写加锁，Selected、References、DialContext、ListenPacket 和选择更新使用一致快照；锁不跨网络 I/O。保留三项原有回归：所有请求入口使用当前选择、并发更新和请求、阻塞拨号不阻塞选择更新。
+URLTest 把 TCP 和 UDP 选择作为一对原子发布。`Selected`、`References`、`DialContext`、`ListenPacket` 和选择更新读取同一次发布的状态，网络 I/O 无需持有选择锁。保留三项原有回归，涵盖请求入口、并发更新和阻塞拨号，并在并发用例中检查引用来自同一次发布。
 
-保留原因：准确上游仍直接并发读写 selected outbound。依赖：无，独立于 Fallback 和 TCP URL 探测。这里不带 Fallback 类型、策略或嵌套组探测。
+v1.14.7 包含 `37fffa325b157cd8b97880970bd0187cfe932346`，为 TCP 和 UDP 分别加上原子读写。原版在并发更新时可能报告混合的 TCP/UDP 引用，本组沿用上游的原子类型并合并发布。补丁可独立应用。[上游提交](https://github.com/SagerNet/sing-box/commit/37fffa325b157cd8b97880970bd0187cfe932346)
 
 来源：旧 fork `678d3c3bdf163ad33209f990d79348a334c586b0` 相对 `c005f35300ce76427dc285481ec5695f5b179cd2` 的净差异；历史 `194182bfe64ca14b29cc8b3a047ef60ac7f0c0c5` 中的 URLTest 锁和回归部分。所有上游合并修正包含在最终源 SHA，不另保留历史修正层。
 
-范围：`protocol/group/urltest.go` 的锁/快照 hunk、`urltest_race_test.go`；以及 `fallback_test.go` 中的通用 outbound manager 夹具、`fallback_race_test.go` 中的通用 race outbound 夹具。两个文件名来自原 fork，此阶段只有夹具，没有 Fallback 实现或业务测试。后续 Fallback 用自己的 hunk 补齐文件，最终文件字节与旧 fork 一致。精确范围见 manifest。
+本组涉及 `protocol/group/urltest.go` 的选择快照、`urltest_race_test.go`，以及 `fallback_test.go` 中的通用 outbound manager 夹具、`fallback_race_test.go` 中的通用 race outbound 夹具。Fallback 的业务测试由 Fallback 组补齐。精确范围见 manifest。
 
 ```sh
 python3 tools/patchset.py generate --target .work/urltest-lock --source .work/application --only urltest-concurrency-fix
