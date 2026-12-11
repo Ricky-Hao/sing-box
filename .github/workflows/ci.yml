@@ -166,8 +166,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        exclude: ${{ fromJSON(needs.prepare.outputs.recovery == 'true' && '[{"os":"macos-latest"}]' || '[]') }}
+        # Use the named ARM64 image after macos-latest repeatedly timed out in the queue.
+        os: [ubuntu-latest, windows-latest, macos-26]
+        exclude: ${{ fromJSON(needs.prepare.outputs.recovery == 'true' && '[{"os":"macos-26"}]' || '[]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
