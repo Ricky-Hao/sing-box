@@ -74,17 +74,43 @@ jobs:
           if [ "$parent" = "$RECOVERY_BASE" ] && [ "$changed" = "$recovery_paths" ]; then
             echo 'eligible=true' >> "$GITHUB_OUTPUT"
           fi
+      # Run 48796463004 failed to download the Linux arm64 musl toolchain.
+      - name: Identify the one-time v1.14.9 release recovery
+        id: toolchain-recovery
+        if: >-
+          github.repository == 'Ricky-Hao/sing-box' && github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' && !github.event.forced &&
+          github.event.before == 'bcd092fe4ef9ff036ca0cb74cac31fe8f56b46c6' &&
+          steps.source.outputs.release == 'false' &&
+          steps.source.outputs.base == '45705f2fd5aaece9b64ee55802b5ec04e658c6a0' &&
+          steps.source.outputs.branch == 'v1.14.9' &&
+          steps.source.outputs.commit == '4636342bdc1553c3dfdaa3cab12291aedf60aff7' &&
+          steps.source.outputs.tree == '9dedea09f86ce5b147c74402dc40fad7cfb49a6a'
+        env:
+          RECOVERY_BASE: ${{ github.event.before }}
+        run: |
+          parent=$(git rev-parse HEAD^1)
+          changed=$(git diff --name-only "$RECOVERY_BASE" HEAD --)
+          recovery_paths=$(printf '%s\n' .github/workflows/build.yml .github/workflows/ci.yml)
+          if [ "$parent" = "$RECOVERY_BASE" ] && [ "$changed" = "$recovery_paths" ]; then
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Require a merged main PR for publishing
         id: merge
-        if: github.event_name == 'push' && (steps.source.outputs.release == 'true' || steps.recovery.outputs.eligible == 'true')
+        if: >-
+          github.event_name == 'push' && (steps.source.outputs.release == 'true' ||
+          steps.recovery.outputs.eligible == 'true' || steps.toolchain-recovery.outputs.eligible == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RECOVERY_ELIGIBLE: ${{ steps.recovery.outputs.eligible }}
+          TOOLCHAIN_RECOVERY_ELIGIBLE: ${{ steps.toolchain-recovery.outputs.eligible }}
         run: |
           query='.[] | select(.merged_at != null and .base.ref == "main")'
           if [ "$RECOVERY_ELIGIBLE" = true ]; then
             query+=' | select(.head.repo.full_name == "Ricky-Hao/sing-box" and .head.ref == "release/recover-v1.14.7")'
+          elif [ "$TOOLCHAIN_RECOVERY_ELIGIBLE" = true ]; then
+            query+=' | select(.head.repo.full_name == "Ricky-Hao/sing-box" and .head.ref == "release/recover-v1.14.9")'
           fi
           merged_shas=$(gh api --paginate "repos/$GH_REPO/commits/$MAINTENANCE_SHA/pulls?per_page=100" \
             --jq "$query | .merge_commit_sha")
