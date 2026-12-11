@@ -176,13 +176,8 @@ jobs:
   build_darwin:
     name: Build Darwin binaries
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # The recovery runs on the standard Intel image to use a different hosted runner pool.
-    runs-on: >-
-      ${{ github.repository == 'Ricky-Hao/sing-box' && !github.event.forced &&
-          github.event.before == '1df4ab33ce3eeb7c24e4f3cc259f26bdbfb9690d' &&
-          inputs.application-commit == '94b0c9c817f1d36a4a149dbd6e79345c45b012fd' &&
-          inputs.application-tree == 'f118683415b31a546ee3a9202029c12453ea3b9d' &&
-          'macos-26-intel' || 'macos-latest' }}
+    # The Intel runner builds both architectures. Each archive's Mach-O is checked below.
+    runs-on: macos-26-intel
     strategy:
       fail-fast: false
       matrix:

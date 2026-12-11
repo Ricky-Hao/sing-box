@@ -2,7 +2,7 @@
 
 本仓库维护 Ricky-Hao/sing-box 的完整功能补丁。`main` 只保存补丁、生成工具、CI 和维护资料；完整 sing-box 源码由固定的官方版本生成，Go module 保持 `github.com/sagernet/sing-box`。
 
-当前上游是 SagerNet/sing-box v1.14.7。固定 ref `refs/tags/v1.14.7`，base `36c518d82febfc36a2ce65ab5557ab14948e9afa`。应用顺序以 manifest 为准。旧 `rickyhao/stable`、`v1.14.4` 快照和已有 worktree 保留。[上游源码](https://github.com/SagerNet/sing-box/tree/36c518d82febfc36a2ce65ab5557ab14948e9afa) · [manifest.json](manifest.json)
+当前上游是 SagerNet/sing-box v1.14.9。固定 ref `refs/tags/v1.14.9`，base `45705f2fd5aaece9b64ee55802b5ec04e658c6a0`。应用顺序以 manifest 为准。旧 `rickyhao/stable`、既有版本快照和 worktree 保留。[上游源码](https://github.com/SagerNet/sing-box/tree/45705f2fd5aaece9b64ee55802b5ec04e658c6a0) · [manifest.json](manifest.json)
 
 | 顺序 | 功能组 | 依赖 |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ python3 tools/patchset.py verify --target .work/application
 python3 tools/patchset.py test --target .work/application --tier all
 ```
 
-`branch` 完整预检后生成 `v1.14.7` linked worktree，保留上游历史，每组一个实现提交，最后一个维护提交归档上游 workflow 并安装应用工程指引。已有分支仅在 commit 精确相同时复用。同版本更新用尚未占用的 `v1.14.7-patchset-N`（N 从 2 开始），旧快照和官方 tag 保留各自的提交。已有本地上游仓可加 `--source /path/to/sing-box`。
+`branch` 完整预检后生成 `v1.14.9` linked worktree，保留上游历史，每组一个实现提交，最后一个维护提交归档上游 workflow 并安装应用工程指引。已有分支仅在 commit 精确相同时复用。同版本更新用尚未占用的 `v1.14.9-patchset-N`（N 从 2 开始），旧快照和官方 tag 保留各自的提交。已有本地上游仓可加 `--source /path/to/sing-box`。
 
 ```sh
 cd .work/application
@@ -37,6 +37,6 @@ go build -tags with_iwan,with_gvisor ./cmd/sing-box
 
 ## 构建与发布
 
-PR 只验证。合入 `main` 后重新验证精确维护 SHA，全部检查成功且应用快照有更新时，发布流程才从该 SHA 重建并核对应用 commit/tree。发布标签使用 `patchset-v1.14.7` 等独立名字，指向维护版本。应用分支只保留停用的上游 workflow 原文归档。
+PR 只验证。合入 `main` 后重新验证精确维护 SHA，全部检查成功且应用快照有更新时，发布流程才从该 SHA 重建并核对应用 commit/tree。发布标签使用 `patchset-v1.14.9` 等独立名字，指向维护版本。应用分支只保留停用的上游 workflow 原文归档。
 
 输出保持为 Linux（pure Go / musl）、Windows、macOS、FreeBSD 的 amd64/arm64 CLI 归档，以及 arm64-v8a SFA APK 与原有版本元数据。不生成 glibc、SFM、deb、OpenWrt 或其他产物。SFA 必须使用稳定的四项签名 secret，不生成临时密钥。
