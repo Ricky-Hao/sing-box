@@ -33,7 +33,7 @@ python3 tools/patchset.py test --target .work/application --tier all
 
 ```sh
 git clone https://github.com/SagerNet/sing-box.git .work/manual
-git -C .work/manual checkout --detach 36c518d82febfc36a2ce65ab5557ab14948e9afa
+git -C .work/manual checkout --detach 45705f2fd5aaece9b64ee55802b5ec04e658c6a0
 python3 tools/patchset.py check --target .work/manual
 python3 tools/patchset.py apply --target .work/manual
 python3 tools/patchset.py verify --target .work/manual
@@ -56,7 +56,7 @@ python3 tools/patchset.py test --only fallback --target .work/replay-fallback --
 
 ```sh
 # 先从日志找出目标组的完整实现 SHA；不使用最后的维护归档提交。
-git -C .work/application log --reverse --format='%H %s' 36c518d82febfc36a2ce65ab5557ab14948e9afa..HEAD
+git -C .work/application log --reverse --format='%H %s' 45705f2fd5aaece9b64ee55802b5ec04e658c6a0..HEAD
 implementation=<目标组完整实现SHA>
 preceding=$(git rev-parse "$implementation^1")
 git worktree add -b edit/fallback .work/edit-fallback "$implementation"

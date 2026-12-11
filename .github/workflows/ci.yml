@@ -235,8 +235,9 @@ jobs:
           APPLICATION_COMMIT: ${{ needs.prepare.outputs.commit }}
         run: |
           config=.golangci.yml
-          # Apply the verified v1.14.7 exclusions only to this rebuilt snapshot.
-          if [ "$APPLICATION_COMMIT" = 94b0c9c817f1d36a4a149dbd6e79345c45b012fd ]; then
+          # Both verified snapshots contain identical upstream source for these exclusions.
+          if [ "$APPLICATION_COMMIT" = 94b0c9c817f1d36a4a149dbd6e79345c45b012fd ] ||
+             [ "$APPLICATION_COMMIT" = 4636342bdc1553c3dfdaa3cab12291aedf60aff7 ]; then
             config=../golangci-v1.14.7.yml
             sed -e '/^run:$/a\  relative-path-mode: wd' \
                 -e '/^  exclusions:$/r tools/golangci-v1.14.7-exclusions.yml' \
